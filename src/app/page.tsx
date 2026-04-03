@@ -292,6 +292,7 @@ export default function Home() {
   const [pangkatFormSuccess, setPangkatFormSuccess] = useState(false)
   const [pangkatForm, setPangkatForm] = useState({
     gol: '',
+    no_sk: '',
     tgl_sk: '',
     tmt: '',
     masa_kerja_thn: '',
@@ -599,6 +600,37 @@ export default function Home() {
     }
   }
 
+  // Format date for input field (YYYY-MM-DD) - handles timezone correctly
+  const formatDateForInput = (dateValue: string | Date) => {
+    if (!dateValue) return ''
+    try {
+      if (typeof dateValue === 'string') {
+        // Jika sudah dalam format YYYY-MM-DD, langsung kembalikan
+        if (/^\d{4}-\d{2}-\d{2}$/.test(dateValue)) {
+          return dateValue
+        }
+        // Jika format ISO dengan waktu, ambil bagian tanggalnya dengan hati-hati
+        if (dateValue.includes('T')) {
+          // Ambil bagian tanggal saja (tanpa waktu) untuk menghindari timezone offset
+          // Format: 2026-04-01T00:00:00.000Z -> 2026-04-01
+          const datePart = dateValue.split('T')[0]
+          return datePart
+        }
+      }
+      // Jika Date object, gunakan UTC methods untuk menghindari timezone
+      const date = new Date(dateValue)
+      if (isNaN(date.getTime())) return ''
+      
+      const year = date.getFullYear()
+      const month = String(date.getMonth() + 1).padStart(2, '0')
+      const day = String(date.getDate()).padStart(2, '0')
+      
+      return `${year}-${month}-${day}`
+    } catch {
+      return ''
+    }
+  }
+
   // Handle feature click
   const handleFeatureClick = (feature: string) => {
     if (feature === 'Per Kelas') {
@@ -652,8 +684,8 @@ export default function Home() {
   const handleEditKGB = (item: any) => {
     setEditKGBData({
       ...item,
-      tgl_sk: item.tgl_sk ? item.tgl_sk.split('T')[0] : '',
-      TMT_kgb: item.TMT_kgb ? item.TMT_kgb.split('T')[0] : ''
+      tgl_sk: formatDateForInput(item.tgl_sk),
+      TMT_kgb: formatDateForInput(item.TMT_kgb)
     })
     setEditKGBError(null)
     setEditKGBSuccess(false)
@@ -664,8 +696,8 @@ export default function Home() {
   const handleEditPangkat = (item: any) => {
     setEditPangkatData({
       ...item,
-      tgl_sk: item.tgl_sk ? item.tgl_sk.split('T')[0] : '',
-      tmt: item.tmt ? item.tmt.split('T')[0] : ''
+      tgl_sk: formatDateForInput(item.tgl_sk),
+      tmt: formatDateForInput(item.tmt)
     })
     setEditPangkatError(null)
     setEditPangkatSuccess(false)
@@ -745,6 +777,7 @@ export default function Home() {
             nip: editPangkatData.nip,
             nama: editPangkatData.nama,
             gol: editPangkatData.gol,
+            no_sk: editPangkatData.no_sk,
             tgl_sk: editPangkatData.tgl_sk,
             tmt: editPangkatData.tmt,
             masa_kerja_thn: editPangkatData.masa_kerja_thn,
@@ -855,7 +888,7 @@ export default function Home() {
   const handlePangkatSubmit = async () => {
     if (!kgbUser) return
 
-    const requiredFields = ['gol', 'tgl_sk', 'tmt', 'masa_kerja_thn', 'masa_kerja_bln']
+    const requiredFields = ['gol', 'no_sk', 'tgl_sk', 'tmt', 'masa_kerja_thn', 'masa_kerja_bln']
     const emptyFields = requiredFields.filter(field => !pangkatForm[field as keyof typeof pangkatForm])
     
     if (emptyFields.length > 0) {
@@ -888,6 +921,7 @@ export default function Home() {
           setSelectedType(null)
           setPangkatForm({
             gol: '',
+            no_sk: '',
             tgl_sk: '',
             tmt: '',
             masa_kerja_thn: '',
@@ -1501,29 +1535,41 @@ export default function Home() {
                       </div>
                     </div>
 
-                    <div>
-                      <label className="block text-white/70 text-sm mb-2">Golongan</label>
-                      <select
-                        value={pangkatForm.gol}
-                        onChange={(e) => setPangkatForm({...pangkatForm, gol: e.target.value})}
-                        className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:border-cyan-500/50"
-                      >
-                        <option value="" className="bg-gray-900">Pilih Golongan</option>
-                        <optgroup label="PNS" className="bg-gray-900">
-                          {golonganList.filter(g => g.group === 'PNS').map((gol) => (
-                            <option key={gol.value} value={gol.value} className="bg-gray-900">
-                              {gol.label}
-                            </option>
-                          ))}
-                        </optgroup>
-                        <optgroup label="PPPK" className="bg-gray-900">
-                          {golonganList.filter(g => g.group === 'PPPK').map((gol) => (
-                            <option key={gol.value} value={gol.value} className="bg-gray-900">
-                              {gol.label}
-                            </option>
-                          ))}
-                        </optgroup>
-                      </select>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-white/70 text-sm mb-2">Golongan</label>
+                        <select
+                          value={pangkatForm.gol}
+                          onChange={(e) => setPangkatForm({...pangkatForm, gol: e.target.value})}
+                          className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:border-cyan-500/50"
+                        >
+                          <option value="" className="bg-gray-900">Pilih Golongan</option>
+                          <optgroup label="PNS" className="bg-gray-900">
+                            {golonganList.filter(g => g.group === 'PNS').map((gol) => (
+                              <option key={gol.value} value={gol.value} className="bg-gray-900">
+                                {gol.label}
+                              </option>
+                            ))}
+                          </optgroup>
+                          <optgroup label="PPPK" className="bg-gray-900">
+                            {golonganList.filter(g => g.group === 'PPPK').map((gol) => (
+                              <option key={gol.value} value={gol.value} className="bg-gray-900">
+                                {gol.label}
+                              </option>
+                            ))}
+                          </optgroup>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-white/70 text-sm mb-2">No. SK</label>
+                        <input
+                          type="text"
+                          value={pangkatForm.no_sk}
+                          onChange={(e) => setPangkatForm({...pangkatForm, no_sk: e.target.value})}
+                          placeholder="Nomor SK"
+                          className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder-white/30 focus:outline-none focus:border-cyan-500/50"
+                        />
+                      </div>
                     </div>
 
                     <div className="grid grid-cols-2 gap-4">
@@ -1665,44 +1711,44 @@ export default function Home() {
                           <table className="w-full border-collapse">
                             <thead>
                               <tr className="border-b border-white/10">
-                                <th className="text-left py-3 px-3 text-white/70 font-semibold text-sm whitespace-nowrap w-1">No</th>
+                                <th className="text-left py-3 px-2 text-white/70 font-semibold text-sm w-8">No</th>
                                 {isAdmin && (
                                   <>
-                                    <th className="text-left py-3 px-3 text-white/70 font-semibold text-sm whitespace-nowrap">NIP</th>
-                                    <th className="text-left py-3 px-3 text-white/70 font-semibold text-sm whitespace-nowrap">Nama</th>
+                                    <th className="text-left py-3 px-2 text-white/70 font-semibold text-sm w-36">NIP</th>
+                                    <th className="text-left py-3 px-2 text-white/70 font-semibold text-sm w-40">Nama</th>
                                   </>
                                 )}
-                                <th className="text-left py-3 px-3 text-white/70 font-semibold text-sm whitespace-nowrap w-1">Gol</th>
-                                <th className="text-left py-3 px-3 text-white/70 font-semibold text-sm whitespace-nowrap">No SK</th>
-                                <th className="text-left py-3 px-3 text-white/70 font-semibold text-sm whitespace-nowrap w-1">Tgl SK</th>
-                                <th className="text-left py-3 px-3 text-white/70 font-semibold text-sm whitespace-nowrap w-1">TMT KGB</th>
-                                <th className="text-center py-3 px-3 text-white/70 font-semibold text-sm whitespace-nowrap w-1">Masa Kerja</th>
-                                <th className="text-right py-3 px-3 text-white/70 font-semibold text-sm whitespace-nowrap">Gaji Pokok</th>
-                                <th className="text-center py-3 px-3 text-white/70 font-semibold text-sm whitespace-nowrap w-1">Status</th>
-                                <th className="text-center py-3 px-3 text-white/70 font-semibold text-sm whitespace-nowrap w-1">Aksi</th>
+                                <th className="text-left py-3 px-2 text-white/70 font-semibold text-sm w-16">Gol</th>
+                                <th className="text-left py-3 px-2 text-white/70 font-semibold text-sm w-32">No SK</th>
+                                <th className="text-left py-3 px-2 text-white/70 font-semibold text-sm w-24">Tgl SK</th>
+                                <th className="text-left py-3 px-2 text-white/70 font-semibold text-sm w-24">TMT KGB</th>
+                                <th className="text-center py-3 px-2 text-white/70 font-semibold text-sm w-28">Masa Kerja</th>
+                                <th className="text-right py-3 px-2 text-white/70 font-semibold text-sm w-28">Gaji Pokok</th>
+                                <th className="text-center py-3 px-2 text-white/70 font-semibold text-sm w-20">Status</th>
+                                <th className="text-center py-3 px-2 text-white/70 font-semibold text-sm w-16">Aksi</th>
                               </tr>
                             </thead>
                             <tbody>
                               {lihatDataKGB.map((item, index) => (
                                 <tr key={index} className="border-b border-white/5 hover:bg-white/5 transition-colors">
-                                  <td className="py-3 px-3 text-white/50 text-sm whitespace-nowrap">{index + 1}</td>
+                                  <td className="py-3 px-2 text-white/50 text-sm whitespace-nowrap">{index + 1}</td>
                                   {isAdmin && (
                                     <>
-                                      <td className="py-3 px-3 text-white/70 text-sm whitespace-nowrap">{item.nip}</td>
-                                      <td className="py-3 px-3 text-white font-medium text-sm whitespace-nowrap">{item.nama}</td>
+                                      <td className="py-3 px-2 text-white/70 text-sm whitespace-nowrap">{item.nip}</td>
+                                      <td className="py-3 px-2 text-white font-medium text-sm whitespace-nowrap">{item.nama}</td>
                                     </>
                                   )}
-                                  <td className="py-3 px-3 text-white font-medium whitespace-nowrap">{item.gol}</td>
-                                  <td className="py-3 px-3 text-white/70 text-sm whitespace-nowrap">{item.no_sk}</td>
-                                  <td className="py-3 px-3 text-white/70 text-sm whitespace-nowrap">{formatDate(item.tgl_sk)}</td>
-                                  <td className="py-3 px-3 text-white/70 text-sm whitespace-nowrap">{formatDate(item.TMT_kgb)}</td>
-                                  <td className="py-3 px-3 text-center text-white/70 text-sm whitespace-nowrap">
+                                  <td className="py-3 px-2 text-white font-medium whitespace-nowrap">{item.gol}</td>
+                                  <td className="py-3 px-2 text-white/70 text-sm whitespace-nowrap">{item.no_sk}</td>
+                                  <td className="py-3 px-2 text-white/70 text-sm whitespace-nowrap">{formatDate(item.tgl_sk)}</td>
+                                  <td className="py-3 px-2 text-white/70 text-sm whitespace-nowrap">{formatDate(item.TMT_kgb)}</td>
+                                  <td className="py-3 px-2 text-center text-white/70 text-sm whitespace-nowrap">
                                     {item.masa_kerja_tahun || 0} Thn {item.masa_kerja_bln || 0} Bln
                                   </td>
-                                  <td className="py-3 px-3 text-right text-emerald-400 font-medium whitespace-nowrap">
+                                  <td className="py-3 px-2 text-right text-emerald-400 font-medium whitespace-nowrap">
                                     {item.gaji_pokok ? parseInt(item.gaji_pokok).toLocaleString('id-ID') : '-'}
                                   </td>
-                                  <td className="py-3 px-3 text-center whitespace-nowrap">
+                                  <td className="py-3 px-2 text-center whitespace-nowrap">
                                     <span className={`px-2 py-1 rounded-full text-xs font-medium ${
                                       item.status?.toLowerCase() === 'selesai' 
                                         ? 'bg-green-500/20 text-green-400' 
@@ -1715,7 +1761,7 @@ export default function Home() {
                                       {item.status || '-'}
                                     </span>
                                   </td>
-                                  <td className="py-3 px-3 text-center whitespace-nowrap">
+                                  <td className="py-3 px-2 text-center whitespace-nowrap">
                                     <button
                                       onClick={() => handleEditKGB(item)}
                                       className="px-3 py-1.5 bg-emerald-500/20 text-emerald-400 rounded-lg text-sm hover:bg-emerald-500/30 transition-colors"
@@ -1748,38 +1794,40 @@ export default function Home() {
                           <table className="w-full border-collapse">
                             <thead>
                               <tr className="border-b border-white/10">
-                                <th className="text-left py-3 px-3 text-white/70 font-semibold text-sm whitespace-nowrap w-1">No</th>
+                                <th className="text-left py-3 px-2 text-white/70 font-semibold text-sm w-8">No</th>
                                 {isAdmin && (
                                   <>
-                                    <th className="text-left py-3 px-3 text-white/70 font-semibold text-sm whitespace-nowrap">NIP</th>
-                                    <th className="text-left py-3 px-3 text-white/70 font-semibold text-sm whitespace-nowrap">Nama</th>
+                                    <th className="text-left py-3 px-2 text-white/70 font-semibold text-sm w-36">NIP</th>
+                                    <th className="text-left py-3 px-2 text-white/70 font-semibold text-sm w-40">Nama</th>
                                   </>
                                 )}
-                                <th className="text-left py-3 px-3 text-white/70 font-semibold text-sm whitespace-nowrap w-1">Gol</th>
-                                <th className="text-left py-3 px-3 text-white/70 font-semibold text-sm whitespace-nowrap w-1">Tgl SK</th>
-                                <th className="text-left py-3 px-3 text-white/70 font-semibold text-sm whitespace-nowrap w-1">TMT</th>
-                                <th className="text-center py-3 px-3 text-white/70 font-semibold text-sm whitespace-nowrap">Masa Kerja</th>
-                                <th className="text-center py-3 px-3 text-white/70 font-semibold text-sm whitespace-nowrap w-1">Status</th>
-                                <th className="text-center py-3 px-3 text-white/70 font-semibold text-sm whitespace-nowrap w-1">Aksi</th>
+                                <th className="text-left py-3 px-2 text-white/70 font-semibold text-sm w-16">Gol</th>
+                                <th className="text-left py-3 px-2 text-white/70 font-semibold text-sm w-32">No SK</th>
+                                <th className="text-left py-3 px-2 text-white/70 font-semibold text-sm w-24">Tgl SK</th>
+                                <th className="text-left py-3 px-2 text-white/70 font-semibold text-sm w-24">TMT</th>
+                                <th className="text-center py-3 px-2 text-white/70 font-semibold text-sm w-28">Masa Kerja</th>
+                                <th className="text-center py-3 px-2 text-white/70 font-semibold text-sm w-20">Status</th>
+                                <th className="text-center py-3 px-2 text-white/70 font-semibold text-sm w-16">Aksi</th>
                               </tr>
                             </thead>
                             <tbody>
                               {lihatDataPangkat.map((item, index) => (
                                 <tr key={index} className="border-b border-white/5 hover:bg-white/5 transition-colors">
-                                  <td className="py-3 px-3 text-white/50 text-sm whitespace-nowrap">{index + 1}</td>
+                                  <td className="py-3 px-2 text-white/50 text-sm whitespace-nowrap">{index + 1}</td>
                                   {isAdmin && (
                                     <>
-                                      <td className="py-3 px-3 text-white/70 text-sm whitespace-nowrap">{item.nip}</td>
-                                      <td className="py-3 px-3 text-white font-medium text-sm whitespace-nowrap">{item.nama}</td>
+                                      <td className="py-3 px-2 text-white/70 text-sm whitespace-nowrap">{item.nip}</td>
+                                      <td className="py-3 px-2 text-white font-medium text-sm whitespace-nowrap">{item.nama}</td>
                                     </>
                                   )}
-                                  <td className="py-3 px-3 text-white font-medium whitespace-nowrap">{item.gol}</td>
-                                  <td className="py-3 px-3 text-white/70 text-sm whitespace-nowrap">{formatDate(item.tgl_sk)}</td>
-                                  <td className="py-3 px-3 text-white/70 text-sm whitespace-nowrap">{formatDate(item.tmt)}</td>
-                                  <td className="py-3 px-3 text-center text-white/70 text-sm whitespace-nowrap">
+                                  <td className="py-3 px-2 text-white font-medium whitespace-nowrap">{item.gol}</td>
+                                  <td className="py-3 px-2 text-white/70 text-sm whitespace-nowrap">{item.no_sk || '-'}</td>
+                                  <td className="py-3 px-2 text-white/70 text-sm whitespace-nowrap">{formatDate(item.tgl_sk)}</td>
+                                  <td className="py-3 px-2 text-white/70 text-sm whitespace-nowrap">{formatDate(item.tmt)}</td>
+                                  <td className="py-3 px-2 text-center text-white/70 text-sm whitespace-nowrap">
                                     {item.masa_kerja_thn || 0} Thn {item.masa_kerja_bln || 0} Bln
                                   </td>
-                                  <td className="py-3 px-3 text-center whitespace-nowrap">
+                                  <td className="py-3 px-2 text-center whitespace-nowrap">
                                     <span className={`px-2 py-1 rounded-full text-xs font-medium ${
                                       item.status?.toLowerCase() === 'selesai' 
                                         ? 'bg-green-500/20 text-green-400' 
@@ -1792,7 +1840,7 @@ export default function Home() {
                                       {item.status || '-'}
                                     </span>
                                   </td>
-                                  <td className="py-3 px-3 text-center whitespace-nowrap">
+                                  <td className="py-3 px-2 text-center whitespace-nowrap">
                                     <button
                                       onClick={() => handleEditPangkat(item)}
                                       className="px-3 py-1.5 bg-cyan-500/20 text-cyan-400 rounded-lg text-sm hover:bg-cyan-500/30 transition-colors"
@@ -2089,29 +2137,41 @@ export default function Home() {
                       </div>
                     </div>
 
-                    <div>
-                      <label className="block text-white/70 text-sm mb-2">Golongan</label>
-                      <select
-                        value={editPangkatData.gol || ''}
-                        onChange={(e) => setEditPangkatData({...editPangkatData, gol: e.target.value})}
-                        className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:border-cyan-500/50"
-                      >
-                        <option value="" className="bg-gray-900">Pilih Golongan</option>
-                        <optgroup label="PNS" className="bg-gray-900">
-                          {golonganList.filter(g => g.group === 'PNS').map((gol) => (
-                            <option key={gol.value} value={gol.value} className="bg-gray-900">
-                              {gol.label}
-                            </option>
-                          ))}
-                        </optgroup>
-                        <optgroup label="PPPK" className="bg-gray-900">
-                          {golonganList.filter(g => g.group === 'PPPK').map((gol) => (
-                            <option key={gol.value} value={gol.value} className="bg-gray-900">
-                              {gol.label}
-                            </option>
-                          ))}
-                        </optgroup>
-                      </select>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-white/70 text-sm mb-2">Golongan</label>
+                        <select
+                          value={editPangkatData.gol || ''}
+                          onChange={(e) => setEditPangkatData({...editPangkatData, gol: e.target.value})}
+                          className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white focus:outline-none focus:border-cyan-500/50"
+                        >
+                          <option value="" className="bg-gray-900">Pilih Golongan</option>
+                          <optgroup label="PNS" className="bg-gray-900">
+                            {golonganList.filter(g => g.group === 'PNS').map((gol) => (
+                              <option key={gol.value} value={gol.value} className="bg-gray-900">
+                                {gol.label}
+                              </option>
+                            ))}
+                          </optgroup>
+                          <optgroup label="PPPK" className="bg-gray-900">
+                            {golonganList.filter(g => g.group === 'PPPK').map((gol) => (
+                              <option key={gol.value} value={gol.value} className="bg-gray-900">
+                                {gol.label}
+                              </option>
+                            ))}
+                          </optgroup>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-white/70 text-sm mb-2">No. SK</label>
+                        <input
+                          type="text"
+                          value={editPangkatData.no_sk || ''}
+                          onChange={(e) => setEditPangkatData({...editPangkatData, no_sk: e.target.value})}
+                          placeholder="Nomor SK"
+                          className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder-white/30 focus:outline-none focus:border-cyan-500/50"
+                        />
+                      </div>
                     </div>
 
                     <div className="grid grid-cols-2 gap-4">
