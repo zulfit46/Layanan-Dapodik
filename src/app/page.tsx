@@ -143,7 +143,7 @@ const defaultStats = [
     gradient: 'from-emerald-400 to-green-500',
     bgGradient: 'from-emerald-500/20 to-green-500/10',
     description: 'Tenaga Pendidik',
-    href: 'https://rekapgtk.space.z.ai'
+    href: 'https://rekap-gtk.vercel.app/'
   },
   { 
     label: 'Tendik', 
